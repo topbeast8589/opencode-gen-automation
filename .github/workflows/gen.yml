@@ -1,4 +1,3 @@
-
 name: gen-video
 
 on:
@@ -11,6 +10,15 @@ jobs:
 
     steps:
       - uses: actions/checkout@v4
+
+      - name: Verify required secrets
+        env:
+          NVIDIA_API_KEY: ${{ secrets.NVIDIA_API_KEY }}
+          ZAPIER_MCP_TOKEN: ${{ secrets.ZAPIER_MCP_TOKEN }}
+        run: |
+          test -n "$NVIDIA_API_KEY" || { echo "::error::NVIDIA_API_KEY is missing"; exit 1; }
+          test -n "$ZAPIER_MCP_TOKEN" || { echo "::error::ZAPIER_MCP_TOKEN is missing"; exit 1; }
+          echo "Required secrets are present."
 
       - uses: actions/setup-node@v4
         with:
@@ -36,6 +44,7 @@ jobs:
           key: fs-models-v1
 
       - name: Setup skill
+        id: setup
         run: bash .opencode/skills/faceless-shorts/scripts/setup.sh
 
       - name: Install OpenCode
@@ -45,27 +54,42 @@ jobs:
         timeout-minutes: 90
         env:
           NVIDIA_API_KEY: ${{ secrets.NVIDIA_API_KEY }}
+          ZAPIER_MCP_TOKEN: ${{ secrets.ZAPIER_MCP_TOKEN }}
         run: |
-          mkdir -p out work
+          mkdir -p out work/prj-work-out
           opencode run "Make one faceless short following AGENTS.md and the faceless-shorts skill."
+
+      - name: Inspect generated files
+        if: always()
+        run: |
+          echo "=== Project files ==="
+          find work/prj-work-out -maxdepth 4 -type f -not -path "*/node_modules/*" -print 2>/dev/null | head -150 || true
+          echo "=== Output files ==="
+          find out -maxdepth 3 -type f -print 2>/dev/null | head -100 || true
 
       - name: Save project checkpoint
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: project-checkpoint
-          path: work/prj-work-out/
+          name: project-checkpoint-${{ github.run_id }}
+          path: |
+            work/prj-work-out/
+            !work/prj-work-out/**/node_modules/**
+            !work/prj-work-out/**/frames/**
           if-no-files-found: warn
           retention-days: 7
 
-      - uses: actions/upload-artifact@v4
+      - name: Upload generated video
         if: always()
+        uses: actions/upload-artifact@v4
         with:
           name: video-${{ github.run_id }}
           path: out/
+          if-no-files-found: warn
+          retention-days: 7
 
       - name: Save cache
-        if: always() && steps.cache.outputs.cache-hit != 'true'
+        if: always() && steps.setup.outcome == 'success' && steps.cache.outputs.cache-hit != 'true'
         uses: actions/cache/save@v4
         with:
           path: |
