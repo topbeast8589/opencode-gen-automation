@@ -12,7 +12,12 @@
       "models": {
         "minimax-m3.1-flash": {
           "name": "MiniMax M3.1 Flash",
-          "modelID": "minimaxai/minimax-m3.1-flash"
+          "modelID": "minimaxai/minimax-m3.1-flash",
+          "capabilities": {
+            "tools": true,
+            "input": ["text"],
+            "output": ["text"]
+          }
         }
       }
     }
