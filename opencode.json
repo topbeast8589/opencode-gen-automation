@@ -18,6 +18,12 @@
       }
     }
   },
+"permission": {
+  "edit": "allow",
+  "bash": "allow",
+  "webfetch": "allow",
+  "external_directory": "allow"
+},
   "mcp": {
     "zapier": {
       "type": "remote",
@@ -28,11 +34,5 @@
         "Authorization": "Bearer {env:ZAPIER_MCP_TOKEN}"
       }
     }
-  },
-"permission": {
-  "edit": "allow",
-  "bash": "allow",
-  "webfetch": "allow",
-  "external_directory": "allow"
-},
+  }
 }
