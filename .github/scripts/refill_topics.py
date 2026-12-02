@@ -9,6 +9,8 @@ FORCE = (os.environ.get("FORCE") or "false").lower() == "true"
 MODEL = os.environ.get("NVIDIA_MODEL") or "minimaxai/minimax-m3.1-flash"
 KEY = os.environ["NVIDIA_API_KEY"]
 URL = "https://integrate.api.nvidia.com/v1/chat/completions"
+DEADLINE = time.time() + 300  # whole script gets 5 minutes
+THINK_OFF = json.loads(os.environ.get("LLM_EXTRA") or '{"chat_template_kwargs": {"enable_thinking": false}}')
 
 CATEGORIES = [
     "human body and biology", "space and astronomy", "extreme temperatures",
@@ -47,28 +49,34 @@ def valid(q):
     return 25 <= len(q) <= 200 and q.lower().startswith("what") and q.endswith("?") and "|" not in q
 
 def call_llm(prompt):
-    body = json.dumps({
+    base = {
         "model": MODEL, "temperature": 0.9, "max_tokens": 1500,
         "messages": [{"role": "user", "content": prompt}],
-    }).encode()
-    DEADLINE = time.time() + 300  # the whole script gets 5 minutes
-    for attempt in range(2):
+    }
+    use_extra = True
+    for attempt in range(3):
         left = DEADLINE - time.time()
         if left < 20:
             print("Out of time budget", flush=True); return ""
+        body = json.dumps({**base, **(THINK_OFF if use_extra else {})}).encode()
         req = urllib.request.Request(URL, data=body, headers={
             "Authorization": f"Bearer {KEY}", "Content-Type": "application/json"})
         t0 = time.time()
         try:
-            with urllib.request.urlopen(req, timeout=min(90, left)) as r:
+            with urllib.request.urlopen(req, timeout=min(120, left)) as r:
                 data = json.load(r)
             ch = data["choices"][0]
             text = (ch.get("message") or {}).get("content") or ""
-            print(f"done in {time.time()-t0:.0f}s | finish={ch.get('finish_reason')} | chars={len(text)}", flush=True)
+            rt = (data.get("usage", {}).get("completion_tokens_details") or {}).get("reasoning_tokens")
+            print(f"done in {time.time()-t0:.0f}s | finish={ch.get('finish_reason')} | chars={len(text)} | reasoning_tokens={rt} | think_off_sent={use_extra}", flush=True)
             print("RAW:", text[:500].replace("\n", " | "), flush=True)
             return text
         except urllib.error.HTTPError as e:
-            print(f"API HTTP {e.code}: {e.read()[:300]!r}", flush=True)
+            err = e.read()[:300]
+            print(f"API HTTP {e.code}: {err!r}", flush=True)
+            if e.code in (400, 422) and use_extra:
+                print("Thinking-off parameter rejected, retrying without it", flush=True)
+                use_extra = False; continue
             if e.code in (429, 500, 502, 503, 504):
                 time.sleep(10); continue
             raise
