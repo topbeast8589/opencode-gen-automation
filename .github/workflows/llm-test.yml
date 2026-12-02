@@ -1,0 +1,23 @@
+- name: Test NVIDIA API
+  env:
+    NVIDIA_API_KEY: ${{ secrets.NVIDIA_API_KEY }}
+  run: |
+    response=$(curl -sS -w "\n%{http_code}" \
+      https://integrate.api.nvidia.com/v1/chat/completions \
+      -H "Authorization: Bearer $NVIDIA_API_KEY" \
+      -H "Content-Type: application/json" \
+      -d '{
+        "model": "minimaxai/minimax-m3.1-flash",
+        "messages": [
+          {
+            "role": "user",
+            "content": "Reply exactly: NVIDIA API WORKING"
+          }
+        ],
+        "max_tokens": 32,
+        "stream": false
+      }')
+
+    echo "$response"
+    status=$(echo "$response" | tail -n 1)
+    test "$status" = "200"
