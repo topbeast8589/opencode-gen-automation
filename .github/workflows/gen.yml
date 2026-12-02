@@ -3,6 +3,13 @@ name: gen-video
 on:
   workflow_dispatch:
 
+permissions:
+  contents: write
+
+concurrency:
+  group: gen
+  cancel-in-progress: false
+
 jobs:
   gen:
     runs-on: ubuntu-latest
@@ -50,6 +57,15 @@ jobs:
       - name: Install OpenCode
         run: npm i -g opencode-ai
 
+      - name: Pick topic
+        run: |
+          LN=$(grep -n -m1 -v '^[[:space:]]*$' topics.txt | cut -d: -f1 || true)
+          [ -n "$LN" ] || { echo "::error::topics.txt is empty"; exit 1; }
+          TOPIC="$(sed -n "${LN}p" topics.txt | tr -d '\r')"
+          echo "TOPIC_LN=$LN" >> "$GITHUB_ENV"
+          echo "TOPIC=$TOPIC" >> "$GITHUB_ENV"
+          echo "Topic (line $LN): $TOPIC"
+
       - name: Generate
         timeout-minutes: 90
         env:
@@ -57,7 +73,24 @@ jobs:
           ZAPIER_MCP_TOKEN: ${{ secrets.ZAPIER_MCP_TOKEN }}
         run: |
           mkdir -p out work/prj-work-out
-          opencode run "Make one faceless short following AGENTS.md and the faceless-shorts skill."
+          opencode run "TOPIC: $TOPIC. Make one faceless short following AGENTS.md and the faceless-shorts skill."
+
+      - name: Validate video
+        id: validate
+        run: |
+          ok=false
+          if [ -s out/video.mp4 ] && [ ! -e out/ERROR.txt ]; then
+            size=$(stat -c%s out/video.mp4)
+            dur=$(ffprobe -v error -show_entries format=duration -of csv=p=0 out/video.mp4 2>/dev/null | cut -d. -f1 || true)
+            vc=$(ffprobe -v error -select_streams v:0 -show_entries stream=codec_name -of csv=p=0 out/video.mp4 2>/dev/null || true)
+            ac=$(ffprobe -v error -select_streams a:0 -show_entries stream=codec_name -of csv=p=0 out/video.mp4 2>/dev/null || true)
+            echo "size=$size dur=$dur video=$vc audio=$ac"
+            if [ "${size:-0}" -gt 200000 ] && [ "${dur:-0}" -ge 20 ] && [ "${dur:-0}" -le 70 ] && [ -n "$vc" ] && [ -n "$ac" ]; then
+              ok=true
+            fi
+          fi
+          [ "$ok" = true ] || echo "::warning::Video missing or invalid. Topic will NOT be marked done."
+          echo "ok=$ok" >> "$GITHUB_OUTPUT"
 
       - name: Inspect generated files
         if: always()
@@ -87,6 +120,27 @@ jobs:
           path: out/
           if-no-files-found: warn
           retention-days: 7
+
+      - name: Mark topic done
+        if: success() && steps.validate.outputs.ok == 'true'
+        run: |
+          CUR="$(sed -n "${TOPIC_LN}p" topics.txt | tr -d '\r')"
+          if [ "$CUR" != "$TOPIC" ]; then
+            echo "::warning::Queue changed during the run; leaving it untouched."
+            exit 0
+          fi
+          echo "$(date -u +%F) | $TOPIC" >> done.txt
+          sed -i "${TOPIC_LN}d" topics.txt
+          git config user.name github-actions
+          git config user.email actions@github.com
+          git add topics.txt done.txt
+          git commit -m "topic done: $(date -u +%F)"
+          for i in 1 2 3; do
+            git pull --rebase && git push && exit 0
+            git rebase --abort 2>/dev/null || true
+            sleep $((i*5))
+          done
+          exit 1
 
       - name: Save cache
         if: always() && steps.setup.outcome == 'success' && steps.cache.outputs.cache-hit != 'true'

@@ -2,7 +2,9 @@
 - No user is present. Never ask questions. Skip intake and "Build it?".
 - SKILL = .opencode/skills/faceless-shorts. Projects go in ./work/prj-work-out/<short-name>/.
 - Setup was already run. Do not run setup.sh. Do not read ~/.config or anything outside the repo and ~/.faceless-shorts.
-- Topic: use TOPIC from the prompt. If absent, use the first line of topics.txt. Do not edit topics.txt.
+- Topic: use TOPIC from the prompt. It is the video topic.
+- Research the facts yourself: max 3 webfetch calls. If a fetch fails (403 etc.), never retry that site; try a different one or use your own knowledge. List the sources you used in script.json.
+- Never edit topics.txt or done.txt.
 - Style: inside-out only. Length 35-40 s (95-110 words). Voice am_michael. Built-in music.
 - Script structure (1-3 cuts each, spoken like a person, not captions):
   1. 0-2 s: the impossible scenario as the hook question.
@@ -10,7 +12,6 @@
   3. 8-20 s: what happens inside the body or environment (x-ray cutaway).
   4. 20-35 s: the most surprising consequence, as a twist.
   5. Last 3-5 s: the actual scientific answer, one punchy line.
-- Facts: max 2 webfetch calls, Wikipedia only. If a fetch fails, never retry that site; use your own knowledge. List sources in script.json.
 - No gore.
 - The model cannot view images. Never open JPG/PNG. No contact-sheet QA.
 - Run `node tools/capture.mjs check` (must say CHECK OK), fix only the errors it reports.

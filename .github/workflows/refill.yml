@@ -1,0 +1,56 @@
+name: refill-topics
+
+on:
+  schedule:
+    - cron: "30 20 * * *"   # 2:00 AM IST daily; the script skips if the queue is healthy
+  workflow_dispatch:
+    inputs:
+      count:
+        description: "How many topics to add"
+        default: "10"
+      force:
+        description: "Refill even if the queue is healthy"
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+concurrency:
+  group: refill
+  cancel-in-progress: false
+
+jobs:
+  refill:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Refill topics
+        env:
+          NVIDIA_API_KEY: ${{ secrets.NVIDIA_API_KEY }}
+          COUNT: ${{ inputs.count || '10' }}
+          FORCE: ${{ inputs.force || 'false' }}
+          MIN_PENDING: "6"
+        run: |
+          test -n "$NVIDIA_API_KEY" || { echo "::error::NVIDIA_API_KEY is missing"; exit 1; }
+          python .github/scripts/refill_topics.py
+
+      - name: Commit new topics
+        run: |
+          if git diff --quiet -- topics.txt; then echo "No changes"; exit 0; fi
+          git config user.name github-actions
+          git config user.email actions@github.com
+          git add topics.txt
+          git commit -m "refill topics"
+          for i in 1 2 3; do
+            git pull --rebase && git push && exit 0
+            git rebase --abort 2>/dev/null || true
+            sleep $((i*5))
+          done
+          exit 1
