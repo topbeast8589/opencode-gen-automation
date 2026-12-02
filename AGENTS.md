@@ -32,7 +32,10 @@
 
 \- Do the QA step (contact sheet) and fix problems, max 2 fix rounds.
 
-\- Never upload anywhere. Final output: copy the MP4 to ./out/video.mp4 and write ./out/meta.txt (title, caption, hashtags).
+\- Final output: copy the MP4 to ./out/video.mp4 and write ./out/meta.txt (title, caption, hashtags).
+\- using the faceless shorts skill, upload the shorts video to youtube. never ask questions, no user is present. follow the below setting for the youtube:
+    1. keep the video visibility as unlisted
+    2. set the video category to be education
 
 \- If something fails twice, stop and write ./out/ERROR.txt explaining why.
 
