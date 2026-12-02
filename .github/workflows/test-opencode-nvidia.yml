@@ -1,0 +1,105 @@
+name: debug-opencode-nvidia
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  diagnose:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Install OpenCode
+        run: |
+          npm install --global opencode-ai
+          opencode --version
+
+      - name: Check configuration and secret
+        env:
+          NVIDIA_API_KEY: ${{ secrets.NVIDIA_API_KEY }}
+        run: |
+          set -euo pipefail
+
+          if [ -z "${NVIDIA_API_KEY:-}" ]; then
+            echo "::error::NVIDIA_API_KEY is missing."
+            exit 1
+          fi
+
+          if [ ! -f opencode.json ]; then
+            echo "::error::opencode.json was not found in the repository root."
+            exit 1
+          fi
+
+          echo "NVIDIA_API_KEY is configured."
+          echo "opencode.json exists."
+
+          # Validate JSON syntax without printing secret values.
+          node -e "JSON.parse(require('fs').readFileSync('opencode.json', 'utf8')); console.log('opencode.json is valid JSON.')"
+
+      - name: Run minimal OpenCode request with debug logging
+        id: diagnose
+        continue-on-error: true
+        env:
+          NVIDIA_API_KEY: ${{ secrets.NVIDIA_API_KEY }}
+        shell: bash
+        run: |
+          set +e
+
+          echo "Running a minimal text-only request through OpenCode..."
+          opencode --print-logs --log-level DEBUG run \
+            "Reply with exactly: OPENCODE_NVIDIA_TEST_OK" \
+            > opencode-debug.raw 2>&1
+
+          status=$?
+          echo "$status" > opencode-exit-code.txt
+
+          # Redact the API key before displaying or uploading logs.
+          python3 - <<'PY'
+          import os
+          from pathlib import Path
+
+          log = Path("opencode-debug.raw").read_text(errors="replace")
+          key = os.environ.get("NVIDIA_API_KEY", "")
+          if key:
+              log = log.replace(key, "[REDACTED_NVIDIA_API_KEY]")
+          Path("opencode-debug.log").write_text(log)
+          Path("opencode-debug.raw").unlink(missing_ok=True)
+          PY
+
+          echo "OpenCode exit code: $status"
+          cat opencode-debug.log
+          exit "$status"
+
+      - name: Upload diagnostic logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: opencode-nvidia-debug-${{ github.run_id }}
+          path: |
+            opencode-debug.log
+            opencode-exit-code.txt
+          if-no-files-found: warn
+          retention-days: 7
+
+      - name: Report diagnostic result
+        if: always()
+        run: |
+          if [ -f opencode-exit-code.txt ]; then
+            status="$(cat opencode-exit-code.txt)"
+            if [ "$status" = "0" ]; then
+              echo "Minimal OpenCode request succeeded."
+            else
+              echo "::warning::Minimal OpenCode request failed with exit code $status. Download the diagnostic artifact."
+            fi
+          fi
