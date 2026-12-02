@@ -47,6 +47,15 @@ jobs:
           mkdir -p out work
           opencode run "Make one faceless short following AGENTS.md and the faceless-shorts skill."
 
+      - name: Save project checkpoint
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: project-checkpoint
+          path: work/prj-work-out/
+          if-no-files-found: warn
+          retention-days: 7
+
       - uses: actions/upload-artifact@v4
         if: always()
         with:
