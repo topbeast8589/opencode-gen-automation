@@ -48,15 +48,23 @@ def valid(q):
 
 def call_llm(prompt):
     body = json.dumps({
-        "model": MODEL, "temperature": 0.9, "max_tokens": 2000,
+        "model": MODEL, "temperature": 0.9, "max_tokens": 8000,
         "messages": [{"role": "user", "content": prompt}],
     }).encode()
-    for attempt in range(4):
+    for attempt in range(3):
         req = urllib.request.Request(URL, data=body, headers={
             "Authorization": f"Bearer {KEY}", "Content-Type": "application/json"})
         try:
-            with urllib.request.urlopen(req, timeout=180) as r:
-                return json.load(r)["choices"][0]["message"]["content"] or ""
+            with urllib.request.urlopen(req, timeout=240) as r:
+                data = json.load(r)
+            ch = data["choices"][0]
+            msg = ch.get("message") or {}
+            text = msg.get("content") or ""
+            print("finish_reason:", ch.get("finish_reason"), "| usage:", data.get("usage"),
+                  "| content chars:", len(text),
+                  "| has reasoning:", bool(msg.get("reasoning_content") or msg.get("reasoning")))
+            print("RAW (first 600):", text[:600].replace("\n", " | "))
+            return text
         except urllib.error.HTTPError as e:
             print(f"API HTTP {e.code}: {e.read()[:300]!r}")
             if e.code in (429, 500, 502, 503, 504):
