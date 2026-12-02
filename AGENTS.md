@@ -1,0 +1,18 @@
+\# Unattended mode (overrides SKILL.md)
+
+\- No user is present. Skip intake and skip "Build it?"; never ask questions.
+
+\- SKILL = .opencode/skills/faceless-shorts. Projects go in ./work/prj-work-out/.
+
+\- Style: inside-out only. Length \~30 s. Voice am\_michael. Built-in music.
+
+\- Pick a topic not listed in topics.txt, then append it to topics.txt.
+
+\- Setup was already run. Do not run setup.sh again.
+
+\- Do the QA step (contact sheet) and fix problems, max 2 fix rounds.
+
+\- Never upload anywhere. Final output: copy the MP4 to ./out/video.mp4 and write ./out/meta.txt (title, caption, hashtags).
+
+\- If something fails twice, stop and write ./out/ERROR.txt explaining why.
+
