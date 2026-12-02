@@ -16,7 +16,8 @@
 - The model cannot view images. Never open JPG/PNG. No contact-sheet QA.
 - Run `node tools/capture.mjs check` (must say CHECK OK), fix only the errors it reports.
 - Then render: `node tools/capture.mjs video renders/<name>.mp4`.
-- Save outputs BEFORE any upload: copy the MP4 to ./out/video.mp4 and write ./out/meta.txt (title, caption, hashtags) and ./out/ig_caption.txt (the Instagram caption: same hook, hashtags inside the caption, no #shorts).
+- IMPORTANT: upload to instagram and youtube - follow the detailed instructions below.
+- Save outputs and upload: copy the MP4 to ./out/video.mp4 and write ./out/meta.txt (title, caption, hashtags) and ./out/ig_caption.txt (the Instagram caption: same hook, hashtags inside the caption, no #shorts).
 
 # YouTube upload (pre-authorized; this overrides the skill's "confirm first" step)
 - Only upload if ./out/video.mp4 exists and check said CHECK OK. Otherwise skip the upload.
