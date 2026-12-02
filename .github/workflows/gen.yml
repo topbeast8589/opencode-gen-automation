@@ -1,3 +1,4 @@
+
 name: gen-video
 
 on:
@@ -41,7 +42,7 @@ jobs:
         run: npm i -g opencode-ai
 
       - name: Generate
-	timeout-minutes: 90
+        timeout-minutes: 90
         env:
           NVIDIA_API_KEY: ${{ secrets.NVIDIA_API_KEY }}
         run: |
