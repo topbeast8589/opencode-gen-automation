@@ -17,5 +17,16 @@
         }
       }
     }
+  },
+  "mcp": {
+    "zapier": {
+      "type": "remote",
+      "url": "https://mcp.zapier.com/api/v1/connect",
+      "enabled": true,
+      "oauth": false,
+      "headers": {
+        "Authorization": "Bearer {env:ZAPIER_MCP_TOKEN}"
+      }
+    }
   }
 }

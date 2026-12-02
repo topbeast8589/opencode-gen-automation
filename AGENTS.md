@@ -5,6 +5,16 @@
 \- SKILL = .opencode/skills/faceless-shorts. Projects go in ./work/prj-work-out/.
 
 \- Style: inside-out only. Length less than 50 s. Voice am\_michael. Built-in music.
+- The topic is given in the prompt as TOPIC. Do not pick or change it. Do not touch topics.txt.
+- Style: inside-out. Length 35-40 s (about 95-110 words). Voice am_michael.
+- Script structure (each part is 1-3 cuts, spoken like a person talking, not captions):
+  1. 0-2 s: the impossible scenario as the hook question.
+  2. 2-8 s: the first unexpected consequence.
+  3. 8-20 s: what happens inside the body or environment (x-ray cutaway shots).
+  4. 20-35 s: the most surprising consequence, as a twist ("but...").
+  5. Last 3-5 s: the actual scientific answer, as a punchy line.
+- Facts must be accurate. Use webfetch to check key numbers; list sources in script.json.
+- No gore. State what physically happens, not graphic injury.
 
 \- When doing QA, read at most 8 images per turn; use the contact sheet (review/all.jpg) first for triage, then inspect only the suspicious frames in batches of ≤8.
 

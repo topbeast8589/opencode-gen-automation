@@ -1,0 +1,52 @@
+name: Test Zapier MCP Connection
+
+on:
+  workflow_dispatch:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Install OpenCode
+        run: npm install --global opencode-ai@1.19.6
+
+      - name: Verify Zapier MCP connection
+        shell: bash
+        env:
+          ZAPIER_MCP_TOKEN: ${{ secrets.ZAPIER_MCP_TOKEN }}
+        run: |
+          set -euo pipefail
+
+          if [[ -z "${ZAPIER_MCP_TOKEN:-}" ]]; then
+            echo "::error::ZAPIER_MCP_TOKEN is not configured in GitHub Actions secrets."
+            exit 1
+          fi
+
+          output="$(opencode mcp list 2>&1)" || {
+            printf '%s\n' "$output"
+            echo "::error::OpenCode could not list MCP servers."
+            exit 1
+          }
+
+          printf '%s\n' "$output"
+
+          if ! grep -Eiq 'zapier.*connected' <<< "$output"; then
+            echo "::error::Zapier MCP is not connected. Check opencode.json and ZAPIER_MCP_TOKEN."
+            opencode mcp debug zapier || true
+            exit 1
+          fi
+
+          echo "::notice::Zapier MCP connection verified."
+          opencode mcp debug zapier
