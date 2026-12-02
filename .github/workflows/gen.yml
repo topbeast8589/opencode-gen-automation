@@ -6,7 +6,7 @@ on:
 jobs:
   gen:
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 120
 
     steps:
       - uses: actions/checkout@v4
@@ -41,6 +41,7 @@ jobs:
         run: npm i -g opencode-ai
 
       - name: Generate
+	timeout-minutes: 90
         env:
           NVIDIA_API_KEY: ${{ secrets.NVIDIA_API_KEY }}
         run: |
