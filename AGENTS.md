@@ -4,7 +4,9 @@
 
 \- SKILL = .opencode/skills/faceless-shorts. Projects go in ./work/prj-work-out/.
 
-\- Style: inside-out only. Length \~30 s. Voice am\_michael. Built-in music.
+\- Style: inside-out only. Length less than 50 s. Voice am\_michael. Built-in music.
+
+\- When doing QA, read at most 8 images per turn; use the contact sheet (review/all.jpg) first for triage, then inspect only the suspicious frames in batches of ≤8.
 
 \- Pick a topic not listed in topics.txt, then append it to topics.txt.
 
