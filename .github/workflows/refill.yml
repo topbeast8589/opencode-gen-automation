@@ -34,7 +34,7 @@ jobs:
       - name: API smoke test
         env:
           NVIDIA_API_KEY: ${{ secrets.NVIDIA_API_KEY }}
-          NVIDIA_MODEL: minimaxai/minimax-m3.1-flash
+          NVIDIA_MODEL: nvidia/nemotron-3.5-lightning-30b-a3b
         run: |
           test -n "$NVIDIA_API_KEY" || { echo "::error::NVIDIA_API_KEY is missing"; exit 1; }
           curl -sS --max-time 60 -w "\nHTTP %{http_code} in %{time_total}s\n" \
@@ -46,7 +46,7 @@ jobs:
         timeout-minutes: 8
         env:
           NVIDIA_API_KEY: ${{ secrets.NVIDIA_API_KEY }}
-          NVIDIA_MODEL: minimaxai/minimax-m3.1-flash
+          NVIDIA_MODEL: nvidia/nemotron-3.5-lightning-30b-a3b
           PYTHONUNBUFFERED: "1"
           COUNT: ${{ inputs.count || '10' }}
           FORCE: ${{ inputs.force || 'false' }}
