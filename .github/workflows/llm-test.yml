@@ -1,4 +1,4 @@
-name: test-nvidia-nemotron
+name: test-z-ai-glm-5.3-flash
 
 on:
   workflow_dispatch:
@@ -19,7 +19,7 @@ jobs:
           fi
           echo "NVIDIA_API_KEY is configured."
 
-      - name: Send test prompt nvidia nemotron 3.5 
+      - name: Send test prompt z-ai glm-5.3-flash
         env:
           NVIDIA_API_KEY: ${{ secrets.NVIDIA_API_KEY }}
         run: |
@@ -34,11 +34,11 @@ jobs:
             --header "Authorization: Bearer ${NVIDIA_API_KEY}" \
             --header "Content-Type: application/json" \
             --data '{
-              "model": "nvidia/nemotron-3.5-lightning-30b-a3b",
+              "model": "z-ai/glm-5.3-flash",
               "messages": [
                 {
                   "role": "user",
-                  "content": "Reply with exactly NEMOTRONA  TEST SUCCESS"
+                  "content": "Reply with exactly GLM-5.3-FLASH TEST SUCCESS"
                 }
               ],
               "max_tokens": 64,
@@ -55,9 +55,9 @@ jobs:
             exit 1
           fi
 
-          if ! grep -q "NVIDIA nemotron TEST SUCCESS" "$response_file"; then
+          if ! grep -q "GLM-5.3-FLASH TEST SUCCESS" "$response_file"; then
             echo "::error::The API returned HTTP 200, but the expected response text was not found."
             exit 1
           fi
 
-          echo "nemotron M3.1 Flash test passed."
+          echo "glm-5.3-flash test passed."

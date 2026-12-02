@@ -6,7 +6,7 @@ PENDING, DONE = "topics.txt", "done.txt"
 COUNT = int(os.environ.get("COUNT") or 10)
 MIN_PENDING = int(os.environ.get("MIN_PENDING") or 6)
 FORCE = (os.environ.get("FORCE") or "false").lower() == "true"
-MODEL = os.environ.get("NVIDIA_MODEL") or "nvidia/nemotron-3.5-lightning-30b-a3b"
+MODEL = os.environ.get("NVIDIA_MODEL") or "z-ai/glm-5.3-flash"
 KEY = os.environ["NVIDIA_API_KEY"]
 URL = "https://integrate.api.nvidia.com/v1/chat/completions"
 DEADLINE = time.time() + 300  # whole script gets 5 minutes
