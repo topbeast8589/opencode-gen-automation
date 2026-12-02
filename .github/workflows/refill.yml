@@ -23,7 +23,7 @@ concurrency:
 jobs:
   refill:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
 
@@ -31,15 +31,27 @@ jobs:
         with:
           python-version: "3.11"
 
-      - name: Refill topics
+      - name: API smoke test
         env:
           NVIDIA_API_KEY: ${{ secrets.NVIDIA_API_KEY }}
+          NVIDIA_MODEL: minimaxai/minimax-m3.1-flash
+        run: |
+          test -n "$NVIDIA_API_KEY" || { echo "::error::NVIDIA_API_KEY is missing"; exit 1; }
+          curl -sS --max-time 60 -w "\nHTTP %{http_code} in %{time_total}s\n" \
+            https://integrate.api.nvidia.com/v1/chat/completions \
+            -H "Authorization: Bearer $NVIDIA_API_KEY" -H "Content-Type: application/json" \
+            -d '{"model":"'"$NVIDIA_MODEL"'","max_tokens":30,"messages":[{"role":"user","content":"Say OK"}]}'
+
+      - name: Refill topics
+        timeout-minutes: 8
+        env:
+          NVIDIA_API_KEY: ${{ secrets.NVIDIA_API_KEY }}
+          NVIDIA_MODEL: minimaxai/minimax-m3.1-flash
+          PYTHONUNBUFFERED: "1"
           COUNT: ${{ inputs.count || '10' }}
           FORCE: ${{ inputs.force || 'false' }}
           MIN_PENDING: "6"
-        run: |
-          test -n "$NVIDIA_API_KEY" || { echo "::error::NVIDIA_API_KEY is missing"; exit 1; }
-          python .github/scripts/refill_topics.py
+        run: python -u .github/scripts/refill_topics.py
 
       - name: Commit new topics
         run: |

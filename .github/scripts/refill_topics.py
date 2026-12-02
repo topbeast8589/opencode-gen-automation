@@ -48,30 +48,32 @@ def valid(q):
 
 def call_llm(prompt):
     body = json.dumps({
-        "model": MODEL, "temperature": 0.9, "max_tokens": 8000,
+        "model": MODEL, "temperature": 0.9, "max_tokens": 1500,
         "messages": [{"role": "user", "content": prompt}],
     }).encode()
-    for attempt in range(3):
+    DEADLINE = time.time() + 300  # the whole script gets 5 minutes
+    for attempt in range(2):
+        left = DEADLINE - time.time()
+        if left < 20:
+            print("Out of time budget", flush=True); return ""
         req = urllib.request.Request(URL, data=body, headers={
             "Authorization": f"Bearer {KEY}", "Content-Type": "application/json"})
+        t0 = time.time()
         try:
-            with urllib.request.urlopen(req, timeout=240) as r:
+            with urllib.request.urlopen(req, timeout=min(90, left)) as r:
                 data = json.load(r)
             ch = data["choices"][0]
-            msg = ch.get("message") or {}
-            text = msg.get("content") or ""
-            print("finish_reason:", ch.get("finish_reason"), "| usage:", data.get("usage"),
-                  "| content chars:", len(text),
-                  "| has reasoning:", bool(msg.get("reasoning_content") or msg.get("reasoning")))
-            print("RAW (first 600):", text[:600].replace("\n", " | "))
+            text = (ch.get("message") or {}).get("content") or ""
+            print(f"done in {time.time()-t0:.0f}s | finish={ch.get('finish_reason')} | chars={len(text)}", flush=True)
+            print("RAW:", text[:500].replace("\n", " | "), flush=True)
             return text
         except urllib.error.HTTPError as e:
-            print(f"API HTTP {e.code}: {e.read()[:300]!r}")
+            print(f"API HTTP {e.code}: {e.read()[:300]!r}", flush=True)
             if e.code in (429, 500, 502, 503, 504):
-                time.sleep(15 * (attempt + 1)); continue
+                time.sleep(10); continue
             raise
         except Exception as e:
-            print("API error:", e); time.sleep(10)
+            print(f"API error after {time.time()-t0:.0f}s: {e}", flush=True)
     return ""
 
 def parse(text):
