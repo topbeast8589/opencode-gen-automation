@@ -1,6 +1,6 @@
 ---
 name: faceless-shorts
-description: Make narrated faceless YouTube Shorts / TikToks / Reels fully in code on the user's computer, with a free local AI voice and word-synced captions, $0. Six styles - Deep Dive 3D (Zack D. Films-like 3D "what happens if" body/science explainers), Night File 3D (unsolved mysteries, true crime), Inside Out (flat 2D x-ray explainers), Stick Story (stick-figure "what would you do if" survival steps), Paper Atlas (history in cut paper with maps), Tall Tale 3D (funny true stories with flat 2D cartoon people in a sunny 3D world, one-word captions). Use whenever someone wants a faceless short, a what-if or what-happens-if explainer, a Zack D. Films style video, a mystery or true-crime short, a stick-figure story, a history short, a funny true story or storytime cartoon short, or a video in one of these styles, even from just a topic. Can also upload the finished short to the user's YouTube channel through Zapier when they ask.
+description: Make narrated faceless YouTube Shorts / TikToks / Reels fully in code on the user's computer, with a free local AI voice and word-synced captions, $0. Six styles - Deep Dive 3D (Zack D. Films-like 3D "what happens if" body/science explainers), Night File 3D (unsolved mysteries, true crime), Inside Out (flat 2D x-ray explainers), Stick Story (stick-figure "what would you do if" survival steps), Paper Atlas (history in cut paper with maps), Tall Tale 3D (funny true stories with flat 2D cartoon people in a sunny 3D world, one-word captions). Use whenever someone wants a faceless short, a what-if or what-happens-if explainer, a Zack D. Films style video, a mystery or true-crime short, a stick-figure story, a history short, a funny true story or storytime cartoon short, or a video in one of these styles, even from just a topic. Can also upload the finished short to the user's YouTube channel or Instagram Reels through Zapier when they ask.
 ---
 
 # Faceless Shorts
@@ -106,6 +106,21 @@ All calls are Code Mode tools: run them inside `execute` as `tools.zapier.*` (do
    Open the local file for the user (`tools.browser.preview({ path: "renders/<name>.mp4" })`) and give the YouTube URL in text. The in-app browser often fails to load youtube.com with ERR_ABORTED; that is not a failed upload.
 6. **Thumbnails.** Unlisted uploads don't take a custom thumbnail through this action; offer the saved cover frame if the user later makes the video public.
 
+## 5c. Publish to Instagram as a Reel via Zapier (only when the user asks to upload)
+Same mechanism as 5b: the MP4 goes to a temp host once, and Zapier's servers fetch that link. All calls are Code Mode tools: run them inside `execute` as `tools.zapier.*`. Do 5b first when the user wants both and reuse the same verified URL. Validated against the live server 2026-12-02: `selected_api` is `InstagramBusinessCLIAPI`, the action is `publish_video`, `tool_name` is `instagram_for_business_publish_video`.
+
+1. **Check the account first, before spending an upload.** This action publishes only to an **Instagram Business account that is linked to a Facebook Page**; a Personal or Creator account fails no matter what we send.
+   `inspect_zapier_actions({ selected_api: "InstagramBusinessCLIAPI" })` must show a `connections.default`. The app id above is already the right app — the old `Instagram` app was deprecated in December 2024 and must not be used.
+2. **Resolve the required account id.** `instagramPageId` is required and dynamic: `inspect_zapier_actions({ tool_name: "instagram_for_business_publish_video", enum_property: "instagramPageId" })` returns `dynamic_enum_values`. Use the single entry's `value` (the list is empty when the account is not attached to a Facebook Page). If it lists several accounts, ask which one; when running unattended, skip and record why rather than guessing.
+3. **Gate the file.** ffprobe must report h264 video, aac audio, 9:16 (1080x1920) and the planned duration. A square, landscape or silent file is rejected by Instagram *after* the upload, which wastes the temp link. Reels accept 3-900 s and up to 1 GB; our renderer already meets both.
+4. **Host it.** Use 5b step 2 (litterbox 1 h, then uguu.se) and its verification rule: `curl -sSI <url>` must return 200/206 with a video content-type before Zapier sees it. The `video` param is typed `file` but its help text accepts a public `http(s)://` URL; a local path would upload nothing.
+5. **Write the caption.** This action has no separate hashtag field, so hashtags go inside `caption`. Instagram caps the caption at 2,200 characters and shows roughly the first 125 before "more", so the hook has to land in that window. Drop `#shorts` (YouTube-only) and keep 5-8 real hashtags.
+6. **Publish.**
+   `execute_zapier_write_action({ selected_api: "InstagramBusinessCLIAPI", action: "publish_video", tool_name: "instagram_for_business_publish_video", params: { video: "<temp URL>", caption: "<caption with hashtags>", instagramPageId: "<value from step 2>" } })`
+   Leave `tagged_users` and `location` out: `location` fuzzy-matches and silently posts the first place it recognises.
+7. **Report.** Open the local file for the user and give the post link only if the result carries one; never build an Instagram permalink by hand. A Reel lives on the Reels tab, not in the profile grid — that is normal, not a failed upload.
+8. **Once only.** A timeout can mean "published but unreported", and a retry posts a second Reel. Record the ambiguous result, tell the user to check the account, and stop.
+
 ## Adding a new style (when the user asks)
 Make `styles/<new-style>/` with `style-sheet.png`, `STYLE.md` (same sections as Inside Out: look rules, palette, format,
 engine/kit map, components, shot anatomy, cue types, QA pitfalls) and a complete `example/`. Copy Inside Out's
@@ -120,5 +135,5 @@ FPS=24` in front of `node tools/capture.mjs ...` (≈2 s per frame; tell the use
 background, and QA with `sheet review/all.jpg 1 10` first). Their STYLE.md files list the 3D API.
 
 ## Never
-Generate images or video with AI; spend the user's money or credits; upload to YouTube or any host without the user asking and confirming; copy another creator's script, shots or frames;
+Generate images or video with AI; spend the user's money or credits; upload to YouTube, Instagram or any host without the user asking and confirming; copy another creator's script, shots or frames;
 overwrite a user's project without asking; ship a frame you haven't looked at.
