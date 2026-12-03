@@ -18,8 +18,12 @@ jobs:
 
       - name: Prepare test video
         run: |
+          sudo apt-get update >/dev/null && sudo apt-get install -y ffmpeg >/dev/null
           mkdir -p /tmp/ut/out
-          cp .github/test-assets/video.mp4 /tmp/ut/out/video.mp4
+          ffmpeg -loglevel error -y -i .github/test-assets/video.mp4 \
+            -c:v libx264 -profile:v main -pix_fmt yuv420p -r 30 \
+            -c:a aac -b:a 128k -ar 48000 -ac 2 \
+            -movflags +faststart /tmp/ut/out/video.mp4
           cp .github/test-assets/meta.txt /tmp/ut/out/meta.txt
           cp .github/test-assets/ig_caption.txt /tmp/ut/out/ig_caption.txt
           cp opencode.json /tmp/ut/opencode.json
