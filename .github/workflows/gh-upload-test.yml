@@ -1,0 +1,58 @@
+name: upload-test
+on: workflow_dispatch
+permissions:
+  contents: write
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Install OpenCode
+        run: npm i -g opencode-ai
+
+      - name: Make a 3 s test video
+        run: |
+          sudo apt-get update >/dev/null && sudo apt-get install -y ffmpeg >/dev/null
+          mkdir -p /tmp/ut/out
+          ffmpeg -loglevel error -f lavfi -i testsrc=size=1080x1920:rate=30:duration=3 \
+            -f lavfi -i sine=frequency=440:duration=3 \
+            -c:v libx264 -pix_fmt yuv420p -c:a aac -shortest /tmp/ut/out/video.mp4
+          cp opencode.json /tmp/ut/opencode.json
+
+      - name: Host on a temp release
+        id: host
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG="tmp-test-${GITHUB_RUN_ID}"
+          gh release create "$TAG" /tmp/ut/out/video.mp4 -R "$GITHUB_REPOSITORY" \
+            --title "$TAG" --notes "temporary upload host" --target "$GITHUB_SHA"
+          URL="https://github.com/${GITHUB_REPOSITORY}/releases/download/${TAG}/video.mp4"
+          code=$(curl -sL -r 0-1023 -o /dev/null -w '%{http_code}' --max-time 60 "$URL" || true)
+          { [ "$code" = 200 ] || [ "$code" = 206 ]; } || { echo "::error::Hosted URL returned $code"; exit 1; }
+          echo "Hosted: $URL"
+          echo "url=$URL" >> "$GITHUB_OUTPUT"
+
+      - name: Upload test via agent
+        timeout-minutes: 12
+        working-directory: /tmp/ut
+        env:
+          NVIDIA_API_KEY: ${{ secrets.NVIDIA_API_KEY }}
+          ZAPIER_MCP_TOKEN: ${{ secrets.ZAPIER_MCP_TOKEN }}
+          VIDEO_URL: ${{ steps.host.outputs.url }}
+        run: |
+          opencode run "Upload one video to YouTube with the Zapier YouTube upload tool. List your available tools first. Video URL: $VIDEO_URL (use this exact URL, do not change it). Title: Pipeline upload test - delete me. Description: test #shorts. Settings: privacy private, category_id 27, made_for_kids false, embeddable true, notify_subscribers false. Upload exactly once and never retry. On success write https://www.youtube.com/watch?v=<id> to out/youtube.txt. On any failure write the full error text to out/UPLOAD_ERROR.txt. Do nothing else."
+          test -s out/youtube.txt || { echo "::error::Upload did not complete"; cat out/UPLOAD_ERROR.txt 2>/dev/null || true; exit 1; }
+          echo "Uploaded: $(cat out/youtube.txt)"
+
+      - name: Cleanup
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release delete "tmp-test-${GITHUB_RUN_ID}" -R "$GITHUB_REPOSITORY" --cleanup-tag --yes || true
