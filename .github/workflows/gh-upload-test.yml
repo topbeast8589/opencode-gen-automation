@@ -16,13 +16,12 @@ jobs:
       - name: Install OpenCode
         run: npm i -g opencode-ai
 
-      - name: Make a 3 s test video
+      - name: Prepare test video
         run: |
-          sudo apt-get update >/dev/null && sudo apt-get install -y ffmpeg >/dev/null
           mkdir -p /tmp/ut/out
-          ffmpeg -loglevel error -f lavfi -i testsrc=size=1080x1920:rate=30:duration=3 \
-            -f lavfi -i sine=frequency=440:duration=3 \
-            -c:v libx264 -pix_fmt yuv420p -c:a aac -shortest /tmp/ut/out/video.mp4
+          cp .github/test-assets/video.mp4 /tmp/ut/out/video.mp4
+          cp .github/test-assets/meta.txt /tmp/ut/out/meta.txt
+          cp .github/test-assets/ig_caption.txt /tmp/ut/out/ig_caption.txt
           cp opencode.json /tmp/ut/opencode.json
 
       - name: Host on a temp release
@@ -47,7 +46,18 @@ jobs:
           ZAPIER_MCP_TOKEN: ${{ secrets.ZAPIER_MCP_TOKEN }}
           VIDEO_URL: ${{ steps.host.outputs.url }}
         run: |
-          opencode run "Upload one video to YouTube and Instagram using the Zapier MCP tools available in this session (list your available tools first; do not use execute). Video URL: $VIDEO_URL (use this exact URL for both platforms, do not change it). Each platform gets its own attempt: a YouTube failure must not skip Instagram, and an Instagram failure must not undo YouTube. 1) YouTube: upload with the Zapier YouTube upload tool. Title: Pipeline upload test - delete me. Description: test #shorts. Settings: privacy private, category_id 27, made_for_kids false, embeddable true, notify_subscribers false. Upload exactly once and never retry. On success write https://www.youtube.com/watch?v=<id> to out/youtube.txt. On any error, unclear result, or timeout write the full error text to out/UPLOAD_ERROR.txt. 2) Instagram: publish as a Reel using app InstagramBusinessCLIAPI (Instagram for Business), action publish_video, tool instagram_for_business_publish_video (re-resolve with discover_zapier_actions / inspect_zapier_actions if any of those is rejected). Resolve required instagramPageId via inspect_zapier_actions({ tool_name: 'instagram_for_business_publish_video', enum_property: 'instagramPageId' }) and use the single value from dynamic_enum_values; if empty or more than one account, write the reason to out/INSTAGRAM_ERROR.txt and skip. Params: video = $VIDEO_URL, caption = 'Pipeline upload test - delete me #test' (no #shorts), instagramPageId = resolved value; do not send tagged_users or location. Upload exactly once and never retry. On any error (including Personal/Creator account or missing Facebook content-publish permission), unclear result, or timeout, write the full response to out/INSTAGRAM_ERROR.txt. On success write the returned post URL to out/instagram.txt (or the media id if no URL is returned; never build a permalink by hand). Do nothing else."
+          YT_META="$(cat out/meta.txt)"
+          IG_CAPTION="$(cat out/ig_caption.txt)"
+          opencode run "Upload one video to YouTube and Instagram using the Zapier MCP tools available in this session (list your available tools first; do not use execute). Video URL: $VIDEO_URL (use this exact URL for both platforms, do not change it). Each platform gets its own attempt: a YouTube failure must not skip Instagram, and an Instagram failure must not undo YouTube.
+
+          1) YouTube: upload with the Zapier YouTube upload tool using this metadata from out/meta.txt:
+          $YT_META
+          Settings: privacy unlisted, category_id 27, made_for_kids false, embeddable true, notify_subscribers false, language en, license youtube. Upload exactly once and never retry. On success write https://www.youtube.com/watch?v=<id> to out/youtube.txt. On any error, unclear result, or timeout write the full error text to out/UPLOAD_ERROR.txt.
+
+          2) Instagram: publish as a Reel using app InstagramBusinessCLIAPI (Instagram for Business), action publish_video, tool instagram_for_business_publish_video (re-resolve with discover_zapier_actions / inspect_zapier_actions if any of those is rejected). Resolve required instagramPageId via inspect_zapier_actions({ tool_name: 'instagram_for_business_publish_video', enum_property: 'instagramPageId' }) and use the single value from dynamic_enum_values; if empty or more than one account, write the reason to out/INSTAGRAM_ERROR.txt and skip. Params: video = $VIDEO_URL, caption = (exact text from out/ig_caption.txt below), instagramPageId = resolved value; do not send tagged_users or location.
+          Caption:
+          $IG_CAPTION
+          Upload exactly once and never retry. On any error (including Personal/Creator account or missing Facebook content-publish permission), unclear result, or timeout, write the full response to out/INSTAGRAM_ERROR.txt. On success write the returned post URL to out/instagram.txt (or the media id if no URL is returned; never build a permalink by hand). Do nothing else."
           ok=true
           if [ -s out/youtube.txt ]; then
             echo "YouTube uploaded: $(cat out/youtube.txt)"
