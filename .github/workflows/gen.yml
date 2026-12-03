@@ -71,6 +71,7 @@ jobs:
         env:
           NVIDIA_API_KEY: ${{ secrets.NVIDIA_API_KEY }}
           ZAPIER_MCP_TOKEN: ${{ secrets.ZAPIER_MCP_TOKEN }}
+          GH_TOKEN: ${{ github.token }}
         run: |
           mkdir -p out work/prj-work-out
           opencode run "TOPIC: $TOPIC. Make one faceless short following AGENTS.md and the faceless-shorts skill."
@@ -141,6 +142,12 @@ jobs:
             sleep $((i*5))
           done
           exit 1
+
+      - name: Cleanup temp release
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release delete "tmp-gen-${GITHUB_RUN_ID}" -R "$GITHUB_REPOSITORY" --cleanup-tag --yes || true
 
       - name: Save cache
         if: always() && steps.setup.outcome == 'success' && steps.cache.outputs.cache-hit != 'true'

@@ -90,13 +90,22 @@ All calls are Code Mode tools: run them inside `execute` as `tools.zapier.*` (do
    `discover_zapier_actions({ app: "YouTube" })` → `enable_zapier_action({ selected_api: "YouTubeV4CLIAPI", app_display_name: "YouTube", action: "upload_video" })`.
    If no connection exists yet, `manage_zapier_connections({ selected_api: "YouTubeV4CLIAPI" })` returns a connect URL for the user.
 2. **Host the file.** The action's `video` / `thumbnail` params need a URL Zapier's servers can fetch; a local path is silently wrong.
-   Put the MP4 on a temp host, in this order (all tested 2026-11-03; on Windows use `curl.exe`):
-   - a. **litterbox** (1 h to 72 h expiry, up to 1 GB): `curl -F "reqtype=fileupload" -F "time=1h" -F "fileToUpload=@renders/<name>.mp4" https://litterbox.catbox.moe/resources/internals/api.php` → returns the direct URL as plain text.
-   - b. **uguu.se** (about 3 h expiry, good for shorts under 35 MB): `curl -F "files[]=@renders/<name>.mp4" https://uguu.se/upload` → returns JSON; use `files[0].url` (the `d.uguu.se/...` link).
-   - c. **catbox** (permanent, no expiry): same call as (a) without `-F "time=1h"`. Public forever, so only with the user's OK.
+   Put the MP4 on a temp host, in this priority order (on Windows use `curl.exe`):
+   - a. **GitHub Release (first priority, temporary release):**
+     Requires `gh` CLI authenticated (`GH_TOKEN` / `gh auth status`) and a GitHub repository.
+     ```bash
+     TAG="tmp-upload-${GITHUB_RUN_ID:-$(date +%s)}"
+     gh release create "$TAG" renders/<name>.mp4 --title "$TAG" --notes "temporary upload host"
+     ```
+     *(In GitHub Actions, pass `-R "$GITHUB_REPOSITORY"` and `--target "$GITHUB_SHA"`.)*
+     Build the asset URL `https://github.com/<owner>/<repo>/releases/download/${TAG}/<filename>` and verify it with `curl -sSL -r 0-1023 -o /dev/null -w '%{http_code}' --max-time 60 "$URL"` (must return `200` or `206`). Delete the temporary release and tag (`gh release delete "$TAG" --cleanup-tag --yes || true`) **after** all requested platform uploads finish.
+     **Only if GitHub Release creation or URL verification fails**, fall back to (b) then (c):
+   - b. **litterbox** (1 h to 72 h expiry, up to 1 GB): `curl -F "reqtype=fileupload" -F "time=1h" -F "fileToUpload=@renders/<name>.mp4" https://litterbox.catbox.moe/resources/internals/api.php` → returns the direct URL as plain text.
+   - c. **uguu.se** (about 3 h expiry, good for shorts under 35 MB): `curl -F "files[]=@renders/<name>.mp4" https://uguu.se/upload` → returns JSON; use `files[0].url` (the `d.uguu.se/...` link).
+   - d. **catbox** (permanent, no expiry): same call as (b) without `-F "time=1h"`. Public forever, so only with the user's OK.
    - Skip these (verified broken 2026-11-03, don't waste retries): 0x0.st (uploads disabled), tmpfiles.org (link is a viewer page, not the raw file), gofile.io (raw download needs an account token), file.io (curl API redirects to its web app), bashupload.com, temp.sh (dead).
-   - **Always verify** the URL before using it: `curl -sSI <url>` must return 200/206 with a video content-type. Never trust a host's JSON without checking.
-   - Tell the user this puts their video on a public temp host that expires by itself.
+   - **Always verify** the URL before using it: `curl -sSI <url>` (or `curl -sSL -r 0-1023 -o /dev/null -w '%{http_code}'` for GitHub Releases) must return 200/206 with a video content-type. Never trust a host's JSON without checking.
+   - Tell the user this puts their video on a public temp host that expires by itself (or is deleted after upload for GitHub Releases).
 3. **Confirm first.** This writes to the user's real channel, so confirm before executing: title, visibility (private / unlisted / public) and category.
    Resolve `category_id` with `inspect_zapier_actions({ tool_name: "youtube_upload_video", enum_property: "category_id" })` if needed.
    Comedy = 23 (default suggestion for Tall Tale and Deep Dive), Education = 27, Pets & Animals = 15.
@@ -113,7 +122,7 @@ Same mechanism as 5b: the MP4 goes to a temp host once, and Zapier's servers fet
    `inspect_zapier_actions({ selected_api: "InstagramBusinessCLIAPI" })` must show a `connections.default`. The app id above is already the right app — the old `Instagram` app was deprecated in December 2024 and must not be used.
 2. **Resolve the required account id.** `instagramPageId` is required and dynamic: `inspect_zapier_actions({ tool_name: "instagram_for_business_publish_video", enum_property: "instagramPageId" })` returns `dynamic_enum_values`. Use the single entry's `value` (the list is empty when the account is not attached to a Facebook Page). If it lists several accounts, ask which one; when running unattended, skip and record why rather than guessing.
 3. **Gate the file.** ffprobe must report h264 video, aac audio, 9:16 (1080x1920) and the planned duration. A square, landscape or silent file is rejected by Instagram *after* the upload, which wastes the temp link. Reels accept 3-900 s and up to 1 GB; our renderer already meets both.
-4. **Host it.** Use 5b step 2 (litterbox 1 h, then uguu.se) and its verification rule: `curl -sSI <url>` must return 200/206 with a video content-type before Zapier sees it. The `video` param is typed `file` but its help text accepts a public `http(s)://` URL; a local path would upload nothing.
+4. **Host it.** Use 5b step 2 (GitHub Release first; only if GitHub fails, fall back to litterbox 1 h, then uguu.se) and its verification rule (`200`/`206` before Zapier sees it). Delete the temporary GitHub release only after both YouTube and Instagram attempts finish. The `video` param is typed `file` but its help text accepts a public `http(s)://` URL; a local path would upload nothing.
 5. **Write the caption.** This action has no separate hashtag field, so hashtags go inside `caption`. Instagram caps the caption at 2,200 characters and shows roughly the first 125 before "more", so the hook has to land in that window. Drop `#shorts` (YouTube-only) and keep 5-8 real hashtags.
 6. **Publish.**
    `execute_zapier_write_action({ selected_api: "InstagramBusinessCLIAPI", action: "publish_video", tool_name: "instagram_for_business_publish_video", params: { video: "<temp URL>", caption: "<caption with hashtags>", instagramPageId: "<value from step 2>" } })`
