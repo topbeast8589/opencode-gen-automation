@@ -47,9 +47,23 @@ jobs:
           ZAPIER_MCP_TOKEN: ${{ secrets.ZAPIER_MCP_TOKEN }}
           VIDEO_URL: ${{ steps.host.outputs.url }}
         run: |
-          opencode run "Upload one video to YouTube with the Zapier YouTube upload tool. List your available tools first. Video URL: $VIDEO_URL (use this exact URL, do not change it). Title: Pipeline upload test - delete me. Description: test #shorts. Settings: privacy private, category_id 27, made_for_kids false, embeddable true, notify_subscribers false. Upload exactly once and never retry. On success write https://www.youtube.com/watch?v=<id> to out/youtube.txt. On any failure write the full error text to out/UPLOAD_ERROR.txt. Do nothing else."
-          test -s out/youtube.txt || { echo "::error::Upload did not complete"; cat out/UPLOAD_ERROR.txt 2>/dev/null || true; exit 1; }
-          echo "Uploaded: $(cat out/youtube.txt)"
+          opencode run "Upload one video to YouTube and Instagram using the Zapier MCP tools available in this session (list your available tools first; do not use execute). Video URL: $VIDEO_URL (use this exact URL for both platforms, do not change it). Each platform gets its own attempt: a YouTube failure must not skip Instagram, and an Instagram failure must not undo YouTube. 1) YouTube: upload with the Zapier YouTube upload tool. Title: Pipeline upload test - delete me. Description: test #shorts. Settings: privacy private, category_id 27, made_for_kids false, embeddable true, notify_subscribers false. Upload exactly once and never retry. On success write https://www.youtube.com/watch?v=<id> to out/youtube.txt. On any error, unclear result, or timeout write the full error text to out/UPLOAD_ERROR.txt. 2) Instagram: publish as a Reel using app InstagramBusinessCLIAPI (Instagram for Business), action publish_video, tool instagram_for_business_publish_video (re-resolve with discover_zapier_actions / inspect_zapier_actions if any of those is rejected). Resolve required instagramPageId via inspect_zapier_actions({ tool_name: 'instagram_for_business_publish_video', enum_property: 'instagramPageId' }) and use the single value from dynamic_enum_values; if empty or more than one account, write the reason to out/INSTAGRAM_ERROR.txt and skip. Params: video = $VIDEO_URL, caption = 'Pipeline upload test - delete me #test' (no #shorts), instagramPageId = resolved value; do not send tagged_users or location. Upload exactly once and never retry. On any error (including Personal/Creator account or missing Facebook content-publish permission), unclear result, or timeout, write the full response to out/INSTAGRAM_ERROR.txt. On success write the returned post URL to out/instagram.txt (or the media id if no URL is returned; never build a permalink by hand). Do nothing else."
+          ok=true
+          if [ -s out/youtube.txt ]; then
+            echo "YouTube uploaded: $(cat out/youtube.txt)"
+          else
+            echo "::error::YouTube upload did not complete"
+            cat out/UPLOAD_ERROR.txt 2>/dev/null || true
+            ok=false
+          fi
+          if [ -s out/instagram.txt ]; then
+            echo "Instagram uploaded: $(cat out/instagram.txt)"
+          else
+            echo "::error::Instagram upload did not complete"
+            cat out/INSTAGRAM_ERROR.txt 2>/dev/null || true
+            ok=false
+          fi
+          [ "$ok" = true ] || exit 1
 
       - name: Cleanup
         if: always()
