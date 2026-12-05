@@ -26,7 +26,8 @@
 - Title, description and tags come from out/meta.txt. The description ends with #shorts. Title max 100 characters.
 - Host `./out/video.mp4` on a **temporary GitHub Release first**:
   - `TAG="tmp-gen-${GITHUB_RUN_ID}"`
-  - `gh release create "$TAG" ./out/video.mp4 -R "$GITHUB_REPOSITORY" --title "$TAG" --notes "temporary upload host" --target "$GITHUB_SHA"`
+  - `TITLE=$(sed -n 's/^title:[[:space:]]*//Ip' ./out/meta.txt | head -n1 | tr -d '\r')`
+  - `gh release create "$TAG" ./out/video.mp4 -R "$GITHUB_REPOSITORY" --title "$TAG" --notes "${TITLE:-$TAG}" --target "$GITHUB_SHA"`
   - Verify `https://github.com/${GITHUB_REPOSITORY}/releases/download/${TAG}/video.mp4` with `curl -sSL -r 0-1023 -o /dev/null -w '%{http_code}' --max-time 60` (must be `200` or `206`).
   - **Only if GitHub Release hosting or verification fails**, fall back to litterbox (1h) as in 5b-b, then uguu.se as in 5b-c, and verify with `curl -sSI` (must be 200/206 with a video content-type) before passing it to Zapier.
 - Upload exactly ONCE. If the result is an error, an unclear result or a timeout, do not retry (it could create duplicates). Write ./out/UPLOAD_ERROR.txt with the full response and stop.

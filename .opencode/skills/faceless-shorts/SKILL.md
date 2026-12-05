@@ -95,7 +95,8 @@ All calls are Code Mode tools: run them inside `execute` as `tools.zapier.*` (do
      Requires `gh` CLI authenticated (`GH_TOKEN` / `gh auth status`) and a GitHub repository.
      ```bash
      TAG="tmp-upload-${GITHUB_RUN_ID:-$(date +%s)}"
-     gh release create "$TAG" renders/<name>.mp4 --title "$TAG" --notes "temporary upload host"
+     TITLE=$(sed -n 's/^title:[[:space:]]*//Ip' ./out/meta.txt 2>/dev/null | head -n1 | tr -d '\r')
+     gh release create "$TAG" renders/<name>.mp4 --title "$TAG" --notes "${TITLE:-<video title>}"
      ```
      *(In GitHub Actions, pass `-R "$GITHUB_REPOSITORY"` and `--target "$GITHUB_SHA"`.)*
      Build the asset URL `https://github.com/<owner>/<repo>/releases/download/${TAG}/<filename>` and verify it with `curl -sSL -r 0-1023 -o /dev/null -w '%{http_code}' --max-time 60 "$URL"` (must return `200` or `206`). Do not delete the temporary release.
