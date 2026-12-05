@@ -60,9 +60,3 @@ jobs:
             cat out/UPLOAD_ERROR.txt 2>/dev/null || true
             exit 1
           fi
-
-      - name: Cleanup
-        if: always()
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: gh release delete "tmp-test-${GITHUB_RUN_ID}" -R "$GITHUB_REPOSITORY" --cleanup-tag --yes || true

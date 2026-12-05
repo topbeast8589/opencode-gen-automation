@@ -1,0 +1,45 @@
+name: cleanup-temp-releases
+
+on:
+  schedule:
+    - cron: "0 */6 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  cleanup:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Delete temporary releases older than 24 hours
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python3 - <<'PY'
+          import datetime, json, os, subprocess
+
+          repo = os.environ["GITHUB_REPOSITORY"]
+          cutoff = datetime.datetime.now(datetime.timezone.utc) - datetime.timedelta(hours=24)
+          prefixes = ("tmp-gen-", "tmp-test-", "tmp-upload-")
+
+          raw = subprocess.check_output(
+              ["gh", "api", "--paginate", "--slurp", f"repos/{repo}/releases?per_page=100"],
+              text=True,
+          )
+          releases = [rel for page in json.loads(raw) for rel in page]
+
+          for rel in releases:
+              tag = rel.get("tag_name") or ""
+              created = rel.get("created_at") or ""
+              if not tag.startswith(prefixes) or not created:
+                  continue
+              created_dt = datetime.datetime.fromisoformat(created.replace("Z", "+00:00"))
+              if created_dt <= cutoff:
+                  print(f"Deleting expired release {tag} (created {created})")
+                  subprocess.run(
+                      ["gh", "release", "delete", tag, "-R", repo, "--cleanup-tag", "--yes"],
+                      check=False,
+                  )
+          PY

@@ -31,7 +31,7 @@
   - **Only if GitHub Release hosting or verification fails**, fall back to litterbox (1h) as in 5b-b, then uguu.se as in 5b-c, and verify with `curl -sSI` (must be 200/206 with a video content-type) before passing it to Zapier.
 - Upload exactly ONCE. If the result is an error, an unclear result or a timeout, do not retry (it could create duplicates). Write ./out/UPLOAD_ERROR.txt with the full response and stop.
 - On success, write the link https://www.youtube.com/watch?v=<id> to ./out/youtube.txt.
-- After the YouTube upload attempt finishes, delete any temporary GitHub Release created for this run: `gh release delete "tmp-gen-${GITHUB_RUN_ID}" -R "$GITHUB_REPOSITORY" --cleanup-tag --yes || true`.
+- Do not delete the temporary GitHub Release.
 
 # Fallback
 - If something else fails twice, write ./out/ERROR.txt explaining why and stop. Never delete ./out/video.mp4.
