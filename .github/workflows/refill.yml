@@ -35,7 +35,7 @@ jobs:
         timeout-minutes: 20
         env:
           GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
-          GROQ_MODEL: openai/gpt-oss-20b
+          GROQ_MODEL: qwen/qwen3.8-27b
           PYTHONUNBUFFERED: "1"
           COUNT: ${{ inputs.count || '10' }}
           FORCE: ${{ inputs.force || 'false' }}
