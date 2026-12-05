@@ -130,17 +130,65 @@ def main():
         if need <= 0:
             break
         cats = ", ".join(rng.sample(CATEGORIES, 4))
-        avoid = "\n".join("- " + q for q in (known + accepted)[-80:])
-        prompt = f"""Write {need + 4} new ideas for 40-second science explainer shorts, each a single question starting with "What if" or "What would happen if".
-Focus on these areas: {cats}.
-Each must be a vivid, concrete scenario with a surprising scientific answer. Include specific numbers or durations where it helps. No gore, no politics.
-Do NOT repeat or paraphrase any of these existing topics:
+        avoid = "\n".join("- " + q for q in (known + accepted)[-80:]) 
+        prompt = f"""Generate {need + 4} original, fascinating science-based hypothetical questions.
+
+Focus on these areas: {cats}
+
+STYLE:
+Extreme science-based "What If?" scenarios.
+Every question must start with "What if" or "What would happen if".
+
+MAIN OBJECTIVE:
+Generate questions that instantly trigger curiosity within the first 3 seconds.
+The reader should immediately think:
+"Wait, what would actually happen?"
+
+WHAT TO GENERATE:
+- Familiar things combined with extreme, unusual, or unexpected situations.
+- Extreme changes to the human body, Earth, space, animals, nature, physics, and everyday objects.
+- Strange situations that people can easily imagine but rarely think about.
+- Scenarios involving surprising changes to things people normally take for granted.
+- Unexpected combinations of familiar concepts.
+- Extreme hypothetical situations with intriguing potential consequences.
+
+QUALITY REQUIREMENTS:
+- Make every question immediately understandable to an average person.
+- Use simple, conversational English.
+- Create a strong mental image in the reader's mind.
+- Prioritize curiosity, surprise, and originality.
+- Keep questions short and direct. Avoid unnecessary details.
+- Use specific numbers, quantities, or durations when they make the scenario more intriguing.
+- Prefer unusual scenarios over common, overused What If questions.
+- Make the reader curious about what would happen next.
+- Avoid boring science trivia, generic questions, and obvious outcomes.
+- Avoid complicated scientific terminology and lengthy scenarios.
+- No gore, politics, or supernatural fantasy.
+- Scenarios can be extreme, but should be grounded in recognizable scientific concepts.
+
+ORIGINALITY:
+Do NOT repeat, paraphrase, or create variations of these existing topics:
 {avoid or "- (none yet)"}
 
-Output ONLY the questions, one per line, no numbering, no markdown, no extra text.
-Examples:
+Ensure all newly generated questions are meaningfully different from one another. Avoid repeatedly using the same concept with different numbers or durations.
+
+FINAL FILTER:
+Before outputting, ask:
+Would this question make an ordinary person stop scrolling?
+Would someone unfamiliar with science immediately understand it?
+Does it create an irresistible curiosity about what happens next?
+
+Discard weak questions and replace them.
+
+OUTPUT:
+Only the questions, one per line, no numbering, no markdown, no extra text.
+
+STYLE REFERENCES (DO NOT REPEAT):
 What if Earth's gravity suddenly became twice as strong for 20 seconds?
-What if you fell into a swimming pool filled with liquid nitrogen?"""
+What if the Sun suddenly stopped producing light for 60 seconds?
+What if your heart pumped blood at three times its normal rate for five minutes?
+What would happen if you swallowed a powerful magnet?"""
+
         for q in parse(call_llm(prompt)):
             if len(accepted) >= COUNT:
                 break
