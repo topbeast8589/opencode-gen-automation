@@ -50,9 +50,16 @@ def valid(q):
 
 def call_llm(prompt):
     base = {
-        "model": MODEL, "temperature": 0.9, "max_tokens": 1500,
-        "messages": [{"role": "user", "content": prompt}],
-    }
+    "model": MODEL,
+    "temperature": 0.9,
+    "max_completion_tokens": 3000,
+    "reasoning_effort": "low",
+    "include_reasoning": False,
+    "stream": False,
+    "messages": [
+        {"role": "user", "content": prompt}
+    ],
+}
     use_extra = bool(THINK_OFF)
     for attempt in range(3):
         left = DEADLINE - time.time()
@@ -73,6 +80,20 @@ def call_llm(prompt):
             rt = (data.get("usage", {}).get("completion_tokens_details") or {}).get("reasoning_tokens")
             print(f"done in {time.time()-t0:.0f}s | finish={ch.get('finish_reason')} | chars={len(text)} | reasoning_tokens={rt} | think_off_sent={use_extra}", flush=True)
             print("RAW:", text[:500].replace("\n", " | "), flush=True)
+            finish = ch.get("finish_reason")
+
+            if not text.strip() or finish == "length":
+                print(
+                    f"Incomplete response: finish={finish}, "
+                    f"reasoning_tokens={rt}",
+                    flush=True
+                )
+            
+                if attempt < 2:
+                    continue
+                
+                return ""
+            
             return text
         except urllib.error.HTTPError as e:
             err = e.read()[:300]
