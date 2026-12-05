@@ -25,7 +25,6 @@ jobs:
             -c:a aac -b:a 128k -ar 48000 -ac 2 \
             -movflags +faststart /tmp/ut/out/video.mp4
           cp .github/test-assets/meta.txt /tmp/ut/out/meta.txt
-          cp .github/test-assets/ig_caption.txt /tmp/ut/out/ig_caption.txt
           cp opencode.json /tmp/ut/opencode.json
 
       - name: Host on a temp release
@@ -51,33 +50,16 @@ jobs:
           VIDEO_URL: ${{ steps.host.outputs.url }}
         run: |
           YT_META="$(cat out/meta.txt)"
-          IG_CAPTION="$(cat out/ig_caption.txt)"
-          opencode run "Upload one video to YouTube and Instagram using the Zapier MCP tools available in this session (list your available tools first; do not use execute). Video URL: $VIDEO_URL (use this exact URL for both platforms, do not change it). Each platform gets its own attempt: a YouTube failure must not skip Instagram, and an Instagram failure must not undo YouTube.
-
-          1) YouTube: upload with the Zapier YouTube upload tool (youtube_upload_video). Do NOT look up category_id; use '27' directly. Metadata from out/meta.txt:
+          opencode run "Upload one video to YouTube using the Zapier MCP tools available in this session (list your available tools first; do not use execute). Video URL: $VIDEO_URL (use this exact URL, do not change it). Upload with the Zapier YouTube upload tool (youtube_upload_video). Do NOT look up category_id; use '27' directly. Metadata from out/meta.txt:
           $YT_META
-          Settings: privacy_status unlisted, category_id '27', made_for_kids false, embeddable true, notify_subscribers false, default_language 'en', license 'youtube'. Upload exactly once and never retry. On success write https://www.youtube.com/watch?v=<id> to out/youtube.txt. On any error, unclear result, or timeout write the full error text to out/UPLOAD_ERROR.txt.
-
-          2) Instagram: publish as a Reel using app InstagramBusinessCLIAPI (Instagram for Business), action publish_video, tool instagram_for_business_publish_video. To resolve instagramPageId, call zapier_inspect_zapier_actions ONCE with the exact JSON arguments {"selected_api":"InstagramBusinessCLIAPI","action":"publish_video","tool_name":"instagram_for_business_publish_video","enum_property":"instagramPageId"} (include all 4 keys, do NOT omit tool_name, do NOT add enum_search or enum_cursor, and do NOT call zapier_get_trigger_field_choices). Use the single value from dynamic_enum_values; if dynamic_enum_values is missing, empty, or has more than one account, write the full response to out/INSTAGRAM_ERROR.txt and stop immediately without looping. Params: video = $VIDEO_URL, caption = (exact text from out/ig_caption.txt below), instagramPageId = resolved value; do not send tagged_users or location.
-          Caption:
-          $IG_CAPTION
-          Upload exactly once and never retry. On any error (including Personal/Creator account or missing Facebook content-publish permission), unclear result, or timeout, write the full response to out/INSTAGRAM_ERROR.txt. On success write the returned post URL to out/instagram.txt (or the media id if no URL is returned; never build a permalink by hand). Do nothing else."
-          ok=true
+          Settings: privacy_status unlisted, category_id '27', made_for_kids false, embeddable true, notify_subscribers false, default_language 'en', license 'youtube'. Upload exactly once and never retry. On success write https://www.youtube.com/watch?v=<id> to out/youtube.txt. On any error, unclear result, or timeout write the full error text to out/UPLOAD_ERROR.txt. Do nothing else."
           if [ -s out/youtube.txt ]; then
             echo "YouTube uploaded: $(cat out/youtube.txt)"
           else
             echo "::error::YouTube upload did not complete"
             cat out/UPLOAD_ERROR.txt 2>/dev/null || true
-            ok=false
+            exit 1
           fi
-          if [ -s out/instagram.txt ]; then
-            echo "Instagram uploaded: $(cat out/instagram.txt)"
-          else
-            echo "::error::Instagram upload did not complete"
-            cat out/INSTAGRAM_ERROR.txt 2>/dev/null || true
-            ok=false
-          fi
-          [ "$ok" = true ] || exit 1
 
       - name: Cleanup
         if: always()

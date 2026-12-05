@@ -15,7 +15,7 @@ word-synced captions, animation, sound effects and music, rendered to MP4. No AI
 script.json → Kokoro voice (local, free) → Whisper word timings (local, free) → shots drawn in code, each cut and caption
 placed on its word → procedural sound + music → headless Chrome captures every frame → ffmpeg renders the MP4.
 Claude checks a contact sheet of the whole video before you ever see it.
-Optional: when you ask, Claude uploads the finished short to your YouTube channel or Instagram as a Reel through Zapier (it confirms title, visibility and category first). Instagram publishing needs a Business account connected in Zapier.
+Optional: when you ask, Claude uploads the finished short to your YouTube channel through Zapier (it confirms title, visibility and category first).
 
 **Needs:** Claude Code (or Claude with a linked computer), Node.js 22+, ffmpeg, Google Chrome, Python 3.10+, ~1 GB for the
 voice and Whisper models. Claude installs what's missing.
