@@ -31,19 +31,8 @@ jobs:
         with:
           python-version: "3.11"
 
-      - name: API smoke test
-        env:
-          NVIDIA_API_KEY: ${{ secrets.NVIDIA_API_KEY }}
-          NVIDIA_MODEL: z-ai/glm-5.3-flash
-        run: |
-          test -n "$NVIDIA_API_KEY" || { echo "::error::NVIDIA_API_KEY is missing"; exit 1; }
-          curl -sS --max-time 60 -w "\nHTTP %{http_code} in %{time_total}s\n" \
-            https://integrate.api.nvidia.com/v1/chat/completions \
-            -H "Authorization: Bearer $NVIDIA_API_KEY" -H "Content-Type: application/json" \
-            -d '{"model":"'"$NVIDIA_MODEL"'","max_tokens":30,"messages":[{"role":"user","content":"Say OK"}]}'
-
       - name: Refill topics
-        timeout-minutes: 8
+        timeout-minutes: 20
         env:
           NVIDIA_API_KEY: ${{ secrets.NVIDIA_API_KEY }}
           NVIDIA_MODEL: z-ai/glm-5.3-flash
