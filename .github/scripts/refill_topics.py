@@ -6,11 +6,11 @@ PENDING, DONE = "topics.txt", "done.txt"
 COUNT = int(os.environ.get("COUNT") or 10)
 MIN_PENDING = int(os.environ.get("MIN_PENDING") or 6)
 FORCE = (os.environ.get("FORCE") or "false").lower() == "true"
-MODEL = os.environ.get("NVIDIA_MODEL") or "z-ai/glm-5.3-flash"
-KEY = os.environ["NVIDIA_API_KEY"]
-URL = "https://integrate.api.nvidia.com/v1/chat/completions"
+MODEL = os.environ.get("GROQ_MODEL") or "openai/gpt-oss-20b"
+KEY = os.environ["GROQ_API_KEY"]
+URL = "https://api.groq.com/openai/v1/chat/completions"
 DEADLINE = time.time() + 300  # whole script gets 5 minutes
-THINK_OFF = json.loads(os.environ.get("LLM_EXTRA") or '{"chat_template_kwargs": {"enable_thinking": false}}')
+THINK_OFF = json.loads(os.environ.get("LLM_EXTRA") or "{}")
 
 CATEGORIES = [
     "human body and biology", "space and astronomy", "extreme temperatures",
@@ -53,14 +53,17 @@ def call_llm(prompt):
         "model": MODEL, "temperature": 0.9, "max_tokens": 1500,
         "messages": [{"role": "user", "content": prompt}],
     }
-    use_extra = True
+    use_extra = bool(THINK_OFF)
     for attempt in range(3):
         left = DEADLINE - time.time()
         if left < 20:
             print("Out of time budget", flush=True); return ""
         body = json.dumps({**base, **(THINK_OFF if use_extra else {})}).encode()
         req = urllib.request.Request(URL, data=body, headers={
-            "Authorization": f"Bearer {KEY}", "Content-Type": "application/json"})
+            "Authorization": f"Bearer {KEY}",
+            "Content-Type": "application/json",
+            "User-Agent": "refill-topics/1.0",
+        })
         t0 = time.time()
         try:
             with urllib.request.urlopen(req, timeout=min(120, left)) as r:
