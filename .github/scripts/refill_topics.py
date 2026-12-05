@@ -6,7 +6,7 @@ PENDING, DONE = "topics.txt", "done.txt"
 COUNT = int(os.environ.get("COUNT") or 10)
 MIN_PENDING = int(os.environ.get("MIN_PENDING") or 6)
 FORCE = (os.environ.get("FORCE") or "false").lower() == "true"
-MODEL = os.environ.get("GROQ_MODEL") or "openai/gpt-oss-20b"
+MODEL = os.environ.get("GROQ_MODEL") or "qwen/qwen3.8-27b"
 KEY = os.environ["GROQ_API_KEY"]
 URL = "https://api.groq.com/openai/v1/chat/completions"
 DEADLINE = time.time() + 300  # whole script gets 5 minutes
