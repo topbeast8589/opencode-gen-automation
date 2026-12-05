@@ -137,7 +137,7 @@ jobs:
           git add topics.txt done.txt
           git commit -m "topic done: $(date -u +%F)"
           for i in 1 2 3; do
-            git pull --rebase && git push && exit 0
+            git pull --rebase --autostash && git push && exit 0
             git rebase --abort 2>/dev/null || true
             sleep $((i*5))
           done
