@@ -1,6 +1,9 @@
 name: gen-video
 
 on:
+  schedule:
+    - cron: "15 9 * * *"    # 2:45 PM IST daily
+    - cron: "30 17 * * *"   # 11:00 PM IST daily
   workflow_dispatch:
 
 permissions:
@@ -72,7 +75,24 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           mkdir -p out work/prj-work-out
-          opencode run "TOPIC: $TOPIC. Make one faceless short following AGENTS.md and the faceless-shorts skill."
+          PUBLISH_AT="$(python3 - <<'PY'
+          from datetime import datetime, timedelta, timezone
+          ist = timezone(timedelta(hours=5, minutes=30))
+          now = datetime.now(ist)
+          cutoff = now + timedelta(hours=1)
+          slots = [
+              datetime(d.year, d.month, d.day, hour, 0, 0, tzinfo=ist)
+              for day_offset in (0, 1)
+              for d in [(now + timedelta(days=day_offset)).date()]
+              for hour in (5, 21)
+          ]
+          target = next(s for s in sorted(slots) if s >= cutoff)
+          print(target.astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"))
+          PY
+          )"
+          export PUBLISH_AT
+          echo "Scheduled publish time (UTC): $PUBLISH_AT"
+          opencode run "TOPIC: $TOPIC. PUBLISH_AT: $PUBLISH_AT. Make one faceless short following AGENTS.md and the faceless-shorts skill."
 
       - name: Validate video
         id: validate

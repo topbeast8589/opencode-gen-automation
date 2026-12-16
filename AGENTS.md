@@ -15,9 +15,9 @@
 
 # YouTube upload (pre-authorized; this overrides the skill's "confirm first" step)
 - Only upload if ./out/video.mp4 exists and check said CHECK OK. Otherwise skip the upload.
-- Follow section 5b of SKILL.md, but use the Zapier MCP tools available in this session (list them first; names may differ from the skill's `tools.zapier.*` Code Mode names). Do not use `execute`.
-- Fixed settings: privacy unlisted, category_id 27 (Education), made_for_kids false, embeddable true, notify_subscribers false, language en, license youtube.
-- Title, description and tags come from out/meta.txt. The description ends with #shorts. Title max 100 characters.
+- Follow section 5b of SKILL.md for hosting, but call the Zapier MCP tool `execute_zapier_write_action` directly (do not use `execute`, and do not inspect/list Zapier action schemas at runtime) with `selected_api: "YouTubeV4CLIAPI"`, `action: "upload_video"`, `tool_name: "youtube_upload_video"`.
+- Fixed `params`: `privacy_status: "private"`, `publish_at: "<PUBLISH_AT from prompt>"`, `category_id: "27"`, `made_for_kids: false`, `embeddable: true`, `notify_subscribers: false`, `default_language: "en"`, `license: "youtube"`.
+- Dynamic `params` from `out/meta.txt` and hosted video: `video` (verified temp MP4 URL), `title` (max 100 characters), `description` (ends with `#shorts`), `tags` (array of strings).
 - Host `./out/video.mp4` on a **temporary GitHub Release first**:
   - `TAG="tmp-gen-${GITHUB_RUN_ID}"`
   - `TITLE=$(sed -n 's/^title:[[:space:]]*//Ip' ./out/meta.txt | head -n1 | tr -d '\r')`
