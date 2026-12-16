@@ -78,6 +78,21 @@ def rpc_call(token: str, req_id: int, method: str, params: dict, session_id: str
     raise RuntimeError(f"Missing JSON-RPC response for id={req_id} ({method}): {messages}")
 
 
+def print_tool_result(title: str, res: dict) -> None:
+    """Pretty-print an MCP tool result, unwrapping any JSON string inside content[].text."""
+    print(f"\n=== {title} ===")
+    for item in res.get("content", []):
+        if item.get("type") == "text":
+            raw_text = item.get("text", "")
+            try:
+                parsed = json.loads(raw_text)
+                print(json.dumps(parsed, indent=2))
+            except json.JSONDecodeError:
+                print(raw_text)
+        else:
+            print(json.dumps(item, indent=2))
+
+
 def main() -> int:
     token = os.environ.get("ZAPIER_MCP_TOKEN", "").strip()
     if not token:
@@ -130,15 +145,14 @@ def main() -> int:
     print(f"\n=== YouTube tools full schemas ({len(youtube_tools)}) ===")
     print(json.dumps(youtube_tools, indent=2))
 
-    # If Zapier exposes meta-tools, also query them for YouTube upload action details
+    # If Zapier exposes meta-tools, also query them for YouTube action details
     tool_names = {t.get("name") for t in all_tools}
     if "discover_zapier_actions" in tool_names:
         res, session_id = rpc_call(
             token, req_id, "tools/call", {"name": "discover_zapier_actions", "arguments": {"app": "YouTube"}}, session_id
         )
         req_id += 1
-        print("\n=== discover_zapier_actions(app='YouTube') ===")
-        print(json.dumps(res, indent=2))
+        print_tool_result("discover_zapier_actions(app='YouTube')", res)
 
     if "inspect_zapier_actions" in tool_names:
         res, session_id = rpc_call(
@@ -148,8 +162,17 @@ def main() -> int:
             {"name": "inspect_zapier_actions", "arguments": {"tool_name": "youtube_upload_video"}},
             session_id,
         )
-        print("\n=== inspect_zapier_actions(tool_name='youtube_upload_video') ===")
-        print(json.dumps(res, indent=2))
+        req_id += 1
+        print_tool_result("inspect_zapier_actions(tool_name='youtube_upload_video')", res)
+
+        res_all, session_id = rpc_call(
+            token,
+            req_id,
+            "tools/call",
+            {"name": "inspect_zapier_actions", "arguments": {"selected_api": "YouTubeV4CLIAPI"}},
+            session_id,
+        )
+        print_tool_result("inspect_zapier_actions(selected_api='YouTubeV4CLIAPI')", res_all)
 
     return 0
 
