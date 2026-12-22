@@ -73,7 +73,7 @@ jobs:
           NVIDIA_API_KEY: ${{ secrets.NVIDIA_API_KEY }}
           ZAPIER_MCP_TOKEN: ${{ secrets.ZAPIER_MCP_TOKEN }}
           GH_TOKEN: ${{ github.token }}
-          OPENCODE_MODEL: ${{ vars.GEN_MODEL || 'minimaxai/minimax-m3.1-flash' }}
+          OPENCODE_MODEL: ${{ secrets.GEN_MODEL || 'minimaxai/minimax-m3.1-flash' }}
         run: |
           mkdir -p out work/prj-work-out
           PUBLISH_AT="$(python3 - <<'PY'
