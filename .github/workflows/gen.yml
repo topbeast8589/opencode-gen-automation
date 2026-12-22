@@ -94,7 +94,7 @@ jobs:
           export PUBLISH_AT
           echo "Scheduled publish time (UTC): $PUBLISH_AT"
           echo "Using model: $OPENCODE_MODEL"
-          opencode run "TOPIC: $TOPIC. PUBLISH_AT: $PUBLISH_AT. Make one faceless short following AGENTS.md and the faceless-shorts skill."
+          opencode run "TOPIC: $TOPIC. PUBLISH_AT: $PUBLISH_AT. Make one faceless short following AGENTS.md and the faceless-shorts skill. Use all necessary OpenCode tools and functions to complete every step of this agentic task without missing anything."
 
       - name: Validate video
         id: validate
